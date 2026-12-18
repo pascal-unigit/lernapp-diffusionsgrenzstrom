@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusionsgrenzstrom im Elektrolyten</title>
+<meta name="claude:search" content="Interaktive Lern-App zur Elektrochemie: Studierende verschieben Regler für Strom, Temperatur, Elektrodenabstand und Salzkonzentration und sehen, wie das farbig gefüllte Konzentrationsprofil mit Li-Ionen-Bläschen im Elektrolyten einer Batteriezelle kippt, bis es an der Elektrode verarmt, wie die Batteriespannung in einer U-I-Kennlinie zusammenbricht und welcher Designbereich zulässig ist. Mit Zellskizze, KI-Tutor-Prompts und Selbstkontrolle. Beispiel ist der Kaltstart einer 12-V-Starterbatterie.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111,#eceded);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00;--ok:light-dark(#1f7a3f,#4fc77a);--warn:light-dark(#b97a00,#f5b82e);--bad:light-dark(#c0261b,#ff6b5e);--grey:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.08));--li:light-dark(#1769c2,#5aa9ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(28px,4.5vw,44px);line-height:1.05;font-weight:500;margin:0 0 8px}
+h2{font-size:20px;font-weight:500;margin:0 0 10px}
+h3{font-size:16px;font-weight:500;margin:14px 0 4px}
+p{margin:0 0 10px;max-width:72ch}
+.lead{color:var(--mute);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.read{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:6px}
+.read div{display:flex;flex-direction:column}
+.read b{font-size:clamp(20px,2.6vw,28px);font-weight:500;line-height:1.1}
+.read span{font-size:13px;color:var(--mute)}
+svg{width:100%;display:block;touch-action:none}
+#plot{height:320px}#kenn{height:250px}#map{height:300px;cursor:crosshair}#cell{height:auto;max-width:760px}
+.gwrap{position:relative;margin-top:28px}
+.gauge{position:relative;height:30px;background:light-dark(#dfe1e4,#2a2d31);border-radius:6px;overflow:hidden}
+#fill{position:absolute;inset:0 auto 0 0;background:var(--ok);transition:width .15s}
+.mark{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.mlab{position:absolute;top:-20px;font-size:13px;transform:translateX(-50%);color:var(--mute);white-space:nowrap}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:2px}
+#status{font-weight:500;margin-top:6px}
+label{display:block;margin:12px 0 2px;font-size:15px}
+label output{float:right;font-weight:500}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+input[type=number],input[type=text]{font:inherit;font-size:16px;width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+details.info{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:4px 16px;margin-bottom:16px}
+details.info[open]{padding-bottom:16px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+ul,ol{margin:6px 0 0;padding-left:20px}
+li{margin:2px 0}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+.fix{display:inline-block;background:var(--ink);color:var(--bg);border-radius:4px;padding:1px 8px;font-size:14px;font-weight:500}
+button{font:inherit;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.ki{border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.res{font-size:14px;font-weight:500;min-height:22px;margin-top:4px}
+textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){#fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Warum hat eine Batterie einen Maximalstrom?</h1>
+<p class="lead">Kaltstart einer 12-V-Starterbatterie mit Lithium-Ionen-Zellen: Wie viel Strom kann der Ionentransport im Elektrolyten liefern, bevor die Spannung zusammenbricht? Stationäres Diffusionsmodell, ebene Zelle. <span class="fix">A = 1 m² pro Zelle</span></p>
+
+<details class="info">
+  <summary>So funktioniert die App</summary>
+  <svg id="cell" viewBox="0 0 760 300" role="img" aria-label="Schema einer Lithium-Ionen-Zelle beim Entladen">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>
+    </defs>
+    <g style="color:var(--ink)">
+      <path d="M95 92 V40 H665 V92" fill="none" stroke="var(--ink)" stroke-width="2"/>
+      <rect x="330" y="24" width="100" height="32" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+      <text x="380" y="45" text-anchor="middle" font-size="14" fill="var(--ink)">Anlasser</text>
+      <path d="M180 32 H300" stroke="var(--acc)" stroke-width="2.5" marker-end="url(#ar)" style="color:var(--acc)"/>
+      <text x="240" y="24" text-anchor="middle" font-size="14" fill="var(--acc)">e⁻</text>
+      <path d="M460 32 H580" stroke="var(--acc)" stroke-width="2.5" marker-end="url(#ar)" style="color:var(--acc)"/>
+      <text x="520" y="24" text-anchor="middle" font-size="14" fill="var(--acc)">e⁻</text>
+    </g>
+    <rect x="60" y="92" width="70" height="150" fill="light-dark(#55595f,#7d828a)"/>
+    <g stroke="light-dark(#3a3d42,#a9adb3)" stroke-width="2">
+      <line x1="64" x2="126" y1="110" y2="110"/><line x1="64" x2="126" y1="130" y2="130"/><line x1="64" x2="126" y1="150" y2="150"/><line x1="64" x2="126" y1="170" y2="170"/><line x1="64" x2="126" y1="190" y2="190"/><line x1="64" x2="126" y1="210" y2="210"/><line x1="64" x2="126" y1="230" y2="230"/>
+    </g>
+    <rect x="130" y="92" width="500" height="150" fill="light-dark(#d7e9fb,#173452)"/>
+    <line x1="380" x2="380" y1="92" y2="242" stroke="var(--mute)" stroke-dasharray="6 6" stroke-width="2"/>
+    <rect x="630" y="92" width="70" height="150" fill="light-dark(#b9653a,#c97a4c)"/>
+    <g fill="light-dark(#8e4a27,#e09a70)"><circle cx="650" cy="115" r="10"/><circle cx="678" cy="135" r="11"/><circle cx="648" cy="160" r="9"/><circle cx="680" cy="180" r="10"/><circle cx="652" cy="205" r="11"/><circle cx="679" cy="225" r="9"/></g>
+    <g id="cellIons"></g>
+    <path d="M170 262 H590" stroke="var(--li)" stroke-width="2.5" marker-end="url(#ar)" style="color:var(--li)"/>
+    <text x="380" y="282" text-anchor="middle" font-size="14" fill="var(--li)">Li⁺ diffundiert durch den Elektrolyten</text>
+    <text x="95" y="262" text-anchor="middle" font-size="13" fill="var(--ink)">x = 0</text>
+    <text x="665" y="262" text-anchor="middle" font-size="13" fill="var(--ink)">x = L</text>
+    <text x="95" y="80" text-anchor="middle" font-size="13" fill="var(--ink)">negative Elektrode</text>
+    <text x="665" y="80" text-anchor="middle" font-size="13" fill="var(--ink)">positive Elektrode</text>
+    <text x="255" y="110" text-anchor="middle" font-size="13" fill="var(--ink)">Elektrolyt</text>
+    <text x="380" y="110" text-anchor="middle" font-size="13" fill="var(--mute)">Separator</text>
+    <text x="95" y="290" text-anchor="middle" font-size="12" fill="var(--mute)">Graphit gibt Li⁺ ab</text>
+    <text x="665" y="290" text-anchor="middle" font-size="12" fill="var(--mute)">Aktivmaterial nimmt Li⁺ auf</text>
+  </svg>
+  <p><b>Was passiert:</b> Beim Entladen gibt die negative Elektrode Lithium-Ionen an den Elektrolyten ab, die Elektronen fließen über den Anlasser. Die positive Elektrode nimmt Li⁺ aus dem Elektrolyten auf. Damit der Strom fließen kann, müssen die Ionen durch den Elektrolyten nachdiffundieren. Die App betrachtet nur diesen Transport im Elektrolyten zwischen x = 0 und x = L.</p>
+  <ul>
+    <li><b>Konzentrationsprofil:</b> zeigt die Li⁺-Konzentration c(x) im Elektrolyten. Die Bläschen stehen für Li⁺-Ionen, ihre Dichte für die Konzentration. Die gestrichelte Linie ist die Ausgangskonzentration c₀.</li>
+    <li><b>Zahlen oben:</b> Batteriespannung U, Grenzstrom I<sub>lim</sub>, Auslastung I/I<sub>lim</sub> und die Konzentrationen direkt an den beiden Elektroden.</li>
+    <li><b>Spannungsbalken:</b> grün = in Ordnung, gelb = Auslastung über dem Grenzwert, rot = Spannung bricht zusammen. Messwerte nur ablesen, solange er grün ist.</li>
+    <li><b>U-I-Kennlinie:</b> Batteriespannung über dem Strom, der Punkt ist Ihr Betriebspunkt.</li>
+    <li><b>Designkarte:</b> zeigt, welche Kombinationen aus L und c₀ die Auslastungsgrenze beim eingestellten Strom und der eingestellten Temperatur einhalten.</li>
+    <li><b>Feste Werte:</b> Elektrodenfläche A = 1 m² pro Zelle, Ladungszahl n = 1, vier Zellen in Serie, 12 V Leerlaufspannung.</li>
+  </ul>
+</details>
+
+<div class="grid">
+<section class="card">
+  <div class="read">
+    <div><b id="rU">–</b><span>Batteriespannung U</span></div>
+    <div><b id="rIlim">–</b><span>Grenzstrom I<sub>lim</sub></span></div>
+    <div><b id="rLoad">–</b><span>Auslastung I / I<sub>lim</sub></span></div>
+    <div><b id="rc0">–</b><span>c bei x = 0</span></div>
+    <div><b id="rcL">–</b><span>c bei x = L</span></div>
+  </div>
+  <div class="gwrap"><div class="gauge" id="gauge"><div id="fill"></div></div></div>
+  <div class="ends"><span>6 V</span><span>12 V</span></div>
+  <div id="status"></div>
+  <h3>Konzentrationsprofil im Elektrolyten</h3>
+  <svg id="plot" role="img" aria-label="Konzentrationsprofil zwischen den Elektroden mit Li-Ionen"></svg>
+  <h3>U-I-Kennlinie der Batterie</h3>
+  <svg id="kenn" role="img" aria-label="Batteriespannung über dem Strom"></svg>
+</section>
+
+<section class="card">
+  <h2>Betriebspunkt</h2>
+  <label for="I">Strom <output id="oI"></output></label>
+  <input type="range" id="I" min="0" max="3000" step="10" value="0">
+  <label for="T">Temperatur T <output id="oT"></output></label>
+  <input type="range" id="T" min="-30" max="40" step="1" value="25">
+  <h2 style="margin-top:18px">Zelldesign</h2>
+  <p class="note">Elektrodenfläche fest: <b>A = 1 m² pro Zelle</b>. Vier Zellen in Serie, 12 V im Leerlauf.</p>
+  <label for="L">Elektrodenabstand L <output id="oL"></output></label>
+  <input type="range" id="L" min="10" max="50" step="1" value="25">
+  <label for="c0">Salzkonzentration c₀ <output id="oc"></output></label>
+  <input type="range" id="c0" min="0.2" max="2" step="0.05" value="1">
+  <h2 style="margin-top:18px">Anforderung</h2>
+  <div class="two">
+    <div><label for="dU">Max. Spannungsverlust (V)</label><input type="number" id="dU" value="2" step="0.1" min="0.1" max="6"></div>
+    <div><label for="tgt">Max. Auslastung (%)</label><input type="number" id="tgt" value="80" step="5" min="10" max="100"></div>
+  </div>
+  <div class="row"><button id="reset" type="button">Ausgangskonfiguration</button></div>
+</section>
+</div>
+
+<div class="grid" style="margin-top:16px">
+<section class="card">
+  <h2>Designkarte: zulässiger Bereich für L und c₀</h2>
+  <svg id="map" role="img" aria-label="Designkarte Elektrodenabstand gegen Salzkonzentration"></svg>
+  <p class="note">Oberhalb der orangen Linie bleibt die Auslastung beim eingestellten Strom und der eingestellten Temperatur unter dem Grenzwert. Grau gesperrt: L unter 15 µm (Sicherheit des Separators), c₀ über 1,5 mol/L (Viskosität, Kosten). Tippen oder ziehen Sie in der Karte, um den Designpunkt zu setzen.</p>
+</section>
+<section class="card">
+  <h2>Selbstkontrolle</h2>
+  <p class="note">Die App prüft Ihr Ergebnis mit einer Toleranz von ±5 %, ohne den richtigen Wert zu verraten.</p>
+  <div class="chk">
+    <div><label for="myD">D bei der eingestellten Temperatur (m²/s, z. B. 2.5e-10)</label><input type="text" id="myD" inputmode="decimal" autocomplete="off"></div>
+    <button id="btnD" type="button">Prüfen</button>
+  </div>
+  <div class="res" id="resD" role="status"></div>
+  <div class="chk">
+    <div><label for="myE">Aktivierungsenergie E<sub>A</sub> (kJ/mol)</label><input type="text" id="myE" inputmode="decimal" autocomplete="off"></div>
+    <button id="btnE" type="button">Prüfen</button>
+  </div>
+  <div class="res" id="resE" role="status"></div>
+</section>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <h2>KI-Tutor (optional)</h2>
+  <p>Brauchen Sie Hilfe bei einer Aufgabe? Ein Klick kopiert einen Tutor-Prompt mit Ihren aktuellen Werten aus der App. Fügen Sie ihn in einen neuen Chat ein, zum Beispiel in ChatGPT, Copilot oder Claude. Der Tutor gibt Ihnen Hinweise, aber keine Lösungen.</p>
+  <div class="row" id="kiRow"></div>
+  <div class="res" id="kiMsg" role="status"></div>
+  <textarea id="kiText" hidden readonly aria-label="Tutor-Prompt zum manuellen Kopieren"></textarea>
+</section>
+
+<div class="grid" style="margin-top:16px">
+<section class="card">
+  <h2>Modellannahmen</h2>
+  <ul>
+    <li>Nur Diffusion der Li⁺-Ionen, keine Migration (Leitsalz-Annahme), keine Konvektion</li>
+    <li>Stationärer Zustand, ebene Elektroden im Abstand L, lineares Profil</li>
+    <li>D hängt nur von T ab (Arrhenius), nicht von c</li>
+    <li>Massen- und Ladungserhaltung: Die mittlere Konzentration im Elektrolyten bleibt c₀</li>
+    <li>Keine Porosität, keine Elektrodenkinetik</li>
+    <li>Fester ohmscher Innenwiderstand R<sub>i</sub> = 1,5 mΩ für die ganze Batterie (Beispielwert für Elektrolyt, Ableiter und Kontakte, temperaturunabhängig)</li>
+  </ul>
+</section>
+<section class="card">
+  <h2>Warum ein ohmscher Widerstand im Modell?</h2>
+  <p>Die Konzentrationsüberspannung allein bleibt lange sehr klein und steigt erst kurz vor dem Grenzstrom steil an. Die Kennlinie sähe dann fast wie ein Schalter aus. Eine reale Batterie verliert aber schon vorher Spannung, weil Elektrolyt, Ableiter und Kontakte einen Widerstand haben. Mit dem festen Anteil I·R<sub>i</sub> fällt die Kennlinie zuerst linear ab (ohmscher Bereich) und knickt dann kurz vor I<sub>lim</sub> weg (Diffusionsbegrenzung).</p>
+</section>
+</div>
+<p class="note">Lern-App für eine Lehreinheit zum Diffusionsgrenzstrom. Alle Zahlenwerte sind Beispielwerte für die Übung.</p>
+</main>
+
+<script>
+{
+const F=96485, R=8.314, n=1, Tref=298.15, Ns=4, U0=12, A=1, Lsafe=15, cmax=1.5, Ri=0.0015, Ubar0=6;
+const LMIN=10, LMAX=50, IMAX=3000;
+const ids=['I','T','L','c0','dU','tgt'];
+const $=i=>document.getElementById(i);
+const defaults=Object.fromEntries(ids.map(i=>[i,$(i).value]));
+const fmt=(v,d=0)=>v.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+const sup=s=>String(s).replace('-','⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+const sci=v=>{const e=Math.floor(Math.log10(v));return fmt(v/10**e,2)+'·10'+sup(e)};
+
+// Elektrolytdaten (verborgen, Studierende bestimmen D und E_A selbst)
+function params(){return {Dref:3.0e-10,Ea:25000};}
+function Dof(Tc){const p=params();return p.Dref*Math.exp(-p.Ea/R*(1/(Tc+273.15)-1/Tref));}
+function calc(){
+  const I=+$('I').value, Tc=+$('T').value, Lum=+$('L').value, c0=+$('c0').value;
+  const dU=+$('dU').value, tgt=(+$('tgt').value)/100;
+  const T=Tc+273.15, L=Lum*1e-6, c=c0*1000, D=Dof(Tc);
+  const i=I/A, ilim=2*n*F*D*c/L, Ilim=ilim*A, x=I/Ilim, RT=R*T/(n*F);
+  const eta=x<1?RT*Math.log((1+x)/(1-x)):Infinity;
+  const U=x<1?Math.max(0,U0-I*Ri-Ns*eta):0;
+  const g=Math.min(i,ilim)/(n*F*D)/1000*1e-6; // mol/L pro µm
+  const cl=Math.min(2*c0,c0+g*Lum/2), cr=Math.max(0,c0-g*Lum/2);
+  return {I,Tc,Lum,c0,dU,tgt,T,L,c,D,i,ilim,Ilim,x,RT,eta,U,g,cl,cr};
+}
+function box(el,m){const W=el.clientWidth||600,H=el.clientHeight||300;return {W,H,pw:W-m.l-m.r,ph:H-m.t-m.b,m};}
+const txt=(x,y,t,a='start',c='var(--mute)',s=13)=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="${a}" fill="${c}">${t}</text>`;
+
+// feste Zufallspunkte für die Li+-Bläschen (stabil zwischen Updates)
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const dots=Array.from({length:520},()=>[rnd(),rnd()]);
+// Farbskala Konzentration: 0 rot -> c0 türkis -> 2c0 blau
+function ccol(r){ // r = c/c0 in [0,2]
+  const stops=[[0,[214,48,39]],[0.5,[245,166,35]],[1,[38,166,154]],[2,[23,105,194]]];
+  for(let k=1;k<stops.length;k++){if(r<=stops[k][0]){const [a,ca]=stops[k-1],[b,cb]=stops[k],t=(r-a)/(b-a);return `rgb(${ca.map((v,j)=>Math.round(v+(cb[j]-v)*t)).join(',')})`;}}
+  return 'rgb(23,105,194)';
+}
+
+function drawProfile(s){
+  const el=$('plot'),{W,H,pw,ph,m}=box(el,{l:52,r:16,t:30,b:44});
+  const ymax=Math.max(3,Math.ceil(s.cl/0.95-1e-9));
+  const X=x=>m.l+x/s.Lum*pw, Y=y=>m.t+ph-(y/ymax)*ph;
+  const cx=x=>Math.min(2*s.c0,Math.max(0,s.c0+s.g*(s.Lum/2-x)));
+  const pts=[];for(let k=0;k<=60;k++){const x=s.Lum*k/60;pts.push([X(x),Y(cx(x))]);}
+  const stops=Array.from({length:11},(_,k)=>{const x=s.Lum*k/10;return `<stop offset="${k*10}%" stop-color="${ccol(cx(x)/s.c0)}"/>`;}).join('');
+  const area=`M${X(0)},${Y(0)} `+pts.map(p=>'L'+p.join(',')).join(' ')+` L${X(s.Lum)},${Y(0)} Z`;
+  const r=Math.max(7,Math.min(11,pw/70));
+  const bub=dots.filter(([u,v])=>v*ymax<cx(u*s.Lum)-0.04*ymax&&v>0.025).slice(0,Math.round(pw*ph/(r*r*9)))
+    .map(([u,v])=>{const px=X(u*s.Lum),py=Y(v*ymax);return px>m.l+r&&px<m.l+pw-r?`<g><circle cx="${px}" cy="${py}" r="${r}" fill="rgba(255,255,255,.55)" stroke="rgba(255,255,255,.9)"/><text x="${px}" y="${py+r*0.35}" font-size="${r*0.95}" text-anchor="middle" fill="#0b3a6b" font-weight="700">Li⁺</text></g>`:'';}).join('');
+  const over=s.x>=1;
+  el.innerHTML=`<defs><linearGradient id="cg" x1="0" x2="1" y1="0" y2="0">${stops}</linearGradient><clipPath id="clipA"><path d="${area}"/></clipPath></defs>
+  <rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="var(--line)"/>
+  ${Array.from({length:ymax+1},(_,k)=>`<line x1="${m.l}" x2="${m.l+pw}" y1="${Y(k)}" y2="${Y(k)}" stroke="var(--line)"/>${txt(m.l-6,Y(k)+4,fmt(k,1),'end')}`).join('')}
+  <path d="${area}" fill="url(#cg)" opacity=".9"/>
+  <g clip-path="url(#clipA)">${bub}</g>
+  <polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${over?'var(--bad)':'var(--ink)'}" stroke-width="2.5"/>
+  <line x1="${m.l}" x2="${m.l+pw}" y1="${Y(s.c0)}" y2="${Y(s.c0)}" stroke="var(--ink)" stroke-dasharray="5 5" opacity=".7"/>
+  ${txt(m.l+pw-6,Y(s.c0)-6,'c₀','end','var(--ink)')}
+  ${[0,s.Lum/2,s.Lum].map(t=>txt(X(t),m.t+ph+18,fmt(t,1)+' µm','middle')).join('')}
+  ${txt(m.l,H-6,'Ort x zwischen den Elektroden')}
+  <text transform="translate(14 ${m.t+ph/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="var(--mute)">c in mol/L</text>
+  <rect x="${m.l-6}" y="${m.t}" width="8" height="${ph}" fill="light-dark(#55595f,#7d828a)"/><rect x="${m.l+pw-2}" y="${m.t}" width="8" height="${ph}" fill="light-dark(#b9653a,#c97a4c)"/>
+  ${txt(m.l,m.t-10,'negative Elektrode (gibt Li⁺ ab)','start','var(--ink)')}${txt(m.l+pw,m.t-10,'positive Elektrode (nimmt Li⁺ auf)','end','var(--ink)')}
+  ${over?txt(m.l+pw-12,Y(0)-10,'c = 0: kein Li⁺ mehr an der Elektrode','end','var(--bad)',14):''}`;
+}
+
+function drawKenn(s){
+  const el=$('kenn'),{W,H,pw,ph,m}=box(el,{l:52,r:16,t:12,b:40});
+  const X=I=>m.l+I/IMAX*pw, Y=u=>m.t+ph-(u/U0)*ph;
+  const pts=[];
+  for(let k=0;k<=400;k++){const I=IMAX*k/400, x=I/s.Ilim; if(x>=1){pts.push(X(Math.min(I,s.Ilim))+','+Y(0));break;} const u=Math.max(0,U0-I*Ri-Ns*s.RT*Math.log((1+x)/(1-x))); pts.push(X(I)+','+Y(u)); if(u<=0)break;}
+  const Umin=U0-s.dU, ok=s.U>=Umin&&s.x<1, xl=X(s.Ilim), right=xl>m.l+pw-90;
+  el.innerHTML=`<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="var(--line)"/>
+  ${[0,4,8,12].map(u=>`<line x1="${m.l}" x2="${m.l+pw}" y1="${Y(u)}" y2="${Y(u)}" stroke="var(--line)"/>${txt(m.l-6,Y(u)+4,u,'end')}`).join('')}
+  ${[0,1000,2000,3000].map(I=>txt(X(I),m.t+ph+18,fmt(I)+' A','middle')).join('')}
+  <text transform="translate(14 ${m.t+ph/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="var(--mute)">U in V</text>
+  <line x1="${m.l}" x2="${m.l+pw}" y1="${Y(Umin)}" y2="${Y(Umin)}" stroke="var(--bad)" stroke-dasharray="5 4"/>${txt(m.l+pw-6,Y(Umin)+16,'Mindestspannung '+fmt(Umin,1)+' V','end','var(--bad)')}
+  ${s.Ilim<=IMAX?`<line x1="${xl}" x2="${xl}" y1="${m.t}" y2="${m.t+ph}" stroke="var(--mute)" stroke-dasharray="4 4"/>${txt(xl+(right?-6:6),m.t+16,'I_lim',right?'end':'start')}`:''}
+  <polyline points="${pts.join(' ')}" fill="none" stroke="var(--li)" stroke-width="3"/>
+  ${s.I>0?`<circle cx="${X(Math.min(s.I,IMAX))}" cy="${Y(s.U)}" r="7" fill="${!ok?'var(--bad)':s.x>s.tgt?'var(--warn)':'var(--ok)'}" stroke="var(--panel)" stroke-width="2"/>`:''}
+  ${txt(m.l,H-4,'Strom I')}`;
+}
+
+function drawMap(s){
+  const el=$('map'),{W,H,pw,ph,m}=box(el,{l:52,r:16,t:12,b:40});
+  const cmx=2, X=l=>m.l+(l-LMIN)/(LMAX-LMIN)*pw, Y=c=>m.t+ph-(c/cmx)*ph;
+  el._inv={x:px=>LMIN+(px-m.l)/pw*(LMAX-LMIN), y:py=>(m.t+ph-py)/ph*cmx};
+  const k=s.I>0?s.I*1e-6/(s.tgt*2*n*F*s.D*A)/1000:0, cAt=l=>k*l;
+  const lEnd=Math.min(LMAX,k>0?cmx/k:LMAX);
+  const ok=s.x<=s.tgt&&s.Lum>=Lsafe&&s.c0<=cmax;
+  el.innerHTML=`<rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="var(--line)"/>
+  ${s.I>0&&lEnd>LMIN?`<polygon points="${X(LMIN)},${Y(Math.min(cmx,cAt(LMIN)))} ${X(lEnd)},${Y(Math.min(cmx,cAt(lEnd)))} ${X(lEnd)},${Y(cmx)} ${X(LMIN)},${Y(cmx)}" fill="var(--ok)" opacity=".18"/>`:''}
+  <rect x="${X(LMIN)}" y="${m.t}" width="${X(Lsafe)-X(LMIN)}" height="${ph}" fill="var(--grey)"/>
+  <rect x="${m.l}" y="${m.t}" width="${pw}" height="${Y(cmax)-m.t}" fill="var(--grey)"/>
+  ${[0,0.5,1,1.5,2].map(c=>`<line x1="${m.l}" x2="${m.l+pw}" y1="${Y(c)}" y2="${Y(c)}" stroke="var(--line)"/>${txt(m.l-6,Y(c)+4,fmt(c,1),'end')}`).join('')}
+  ${[10,20,30,40,50].map(l=>txt(X(l),m.t+ph+18,l,'middle')).join('')}
+  ${txt(m.l,H-4,'Elektrodenabstand L in µm')}
+  <text transform="translate(14 ${m.t+ph/2}) rotate(-90)" text-anchor="middle" font-size="13" fill="var(--mute)">c₀ in mol/L</text>
+  ${s.I>0?`<line x1="${X(LMIN)}" y1="${Y(cAt(LMIN))}" x2="${X(lEnd)}" y2="${Y(cAt(lEnd))}" stroke="var(--acc)" stroke-width="3"/>`:txt(m.l+pw/2,m.t+ph/2,'Stellen Sie zuerst einen Strom ein','middle')}
+  <circle cx="${X(s.Lum)}" cy="${Y(s.c0)}" r="9" fill="${ok?'var(--ok)':'var(--bad)'}" stroke="var(--panel)" stroke-width="2"/>`;
+}
+
+function update(){
+  const s=calc();
+  $('oI').textContent=fmt(s.I)+' A';$('oT').textContent=fmt(s.Tc)+' °C';
+  $('oL').textContent=fmt(s.Lum)+' µm';$('oc').textContent=fmt(s.c0,2)+' mol/L';
+  $('rU').textContent=s.x<1?fmt(s.U,2)+' V':'0 V';
+  $('rIlim').textContent=fmt(s.Ilim)+' A';
+  $('rLoad').textContent=fmt(s.x*100)+' %';
+  $('rc0').textContent=fmt(s.cl,3)+' mol/L';$('rcL').textContent=fmt(s.cr,3)+' mol/L';
+  const Umin=U0-s.dU, bp=u=>Math.max(0,Math.min(100,(u-Ubar0)/(U0-Ubar0)*100));
+  $('fill').style.width=bp(s.U)+'%';
+  const bad=s.x>=1||s.U<Umin;
+  $('fill').style.background=bad?'var(--bad)':s.x>s.tgt?'var(--warn)':'var(--ok)';
+  const gw=$('gauge').parentElement;gw.querySelectorAll('.mark,.mlab').forEach(e=>e.remove());
+  $('gauge').insertAdjacentHTML('beforeend',`<div class="mark" style="left:${bp(Umin)}%"></div>`);
+  gw.insertAdjacentHTML('beforeend',`<div class="mlab" style="left:${bp(Umin)}%">Mindestspannung ${fmt(Umin,1)} V</div>`);
+  const st=$('status');
+  if(s.I===0){st.textContent='Kein Strom: Die Konzentration ist überall gleich c₀, die Batterie liefert 12 V.';st.style.color='var(--mute)';}
+  else if(s.x>=1||(s.U<Umin&&s.x>s.tgt)){st.textContent='Die Spannung bricht zusammen: Der Elektrolyt verarmt an der positiven Elektrode, der Kaltstart scheitert.';st.style.color='var(--bad)';}
+  else if(s.U<Umin){st.textContent='Die Spannung fällt unter die Mindestspannung, vor allem durch den ohmschen Verlust.';st.style.color='var(--bad)';}
+  else if(s.x>s.tgt){st.textContent=`Der Kaltstart gelingt, aber die Auslastung liegt über ${fmt(s.tgt*100)} %. Schon etwas mehr Kälte reicht zum Zusammenbruch.`;st.style.color='var(--warn)';}
+  else{st.textContent='Der Kaltstart gelingt mit ausreichendem Abstand zum Grenzstrom.';st.style.color='var(--ok)';}
+  drawProfile(s);drawKenn(s);drawMap(s);
+}
+
+// Selbstkontrolle
+const num=v=>parseFloat(String(v).trim().replace(',','.').replace(/·10\^?/,'e').replace(/x10\^?/i,'e'));
+function verdict(el,ok,msg){el.textContent=ok?'Passt: Ihr Ergebnis liegt innerhalb von ±5 %.':msg;el.style.color=ok?'var(--ok)':'var(--bad)';}
+$('btnD').addEventListener('click',()=>{const v=num($('myD').value),t=Dof(+$('T').value);
+  if(!isFinite(v)||v<=0){verdict($('resD'),false,'Bitte eine positive Zahl eingeben, z. B. 2.5e-10.');return;}
+  verdict($('resD'),Math.abs(v/t-1)<=0.05,`Weicht ab. Prüfen Sie Einheiten (µm in m, mol/L in mol/m³), Vorzeichen und ob die Messung bei ${fmt(+$('T').value)} °C gemacht wurde.`);});
+$('btnE').addEventListener('click',()=>{const v=num($('myE').value),t=params().Ea/1000;
+  if(!isFinite(v)){verdict($('resE'),false,'Bitte eine Zahl in kJ/mol eingeben.');return;}
+  verdict($('resE'),Math.abs(v/t-1)<=0.05,'Weicht ab. Prüfen Sie: Temperaturen in Kelvin, Steigung von ln D über 1/T, Umrechnung mit R und das Vorzeichen.');});
+
+// KI-Tutor-Prompts
+const tasks=[
+ ['Aufgabe 0','Aufgabe 0: Ich will verstehen, was beim Entladen in der Zelle passiert und an welcher Elektrode die Li⁺-Konzentration im Elektrolyten sinkt und warum.'],
+ ['Aufgabe 1','Aufgabe 1: Ich will aus den Konzentrationen an beiden Elektroden (Steigung des Profils) mit dem ersten Fick\'schen Gesetz und dem Faraday-Gesetz den Diffusionskoeffizienten D bestimmen.'],
+ ['Aufgabe 2','Aufgabe 2: Ich will verstehen, warum es einen maximalen Strom gibt, und die Formel für den Grenzstrom herleiten. Dabei spielen Massen- und Ladungserhaltung im Elektrolyten eine Rolle.'],
+ ['Aufgabe 3','Aufgabe 3: Ich will die Temperaturabhängigkeit von D verstehen und aus D bei mindestens vier Temperaturen (Auftragung ln D über 1/T) die Aktivierungsenergie bestimmen.'],
+ ['Aufgabe 4','Aufgabe 4: Ich lege die Batterie für den Kaltstart aus (−18 °C, 500 A, höchstens 80 % Auslastung, Batteriespannung über 10 V, L ≥ 15 µm, c₀ ≤ 1,5 mol/L). Diese Aufgabe löse ich mit den Reglern und der Designkarte in der App, NICHT rechnerisch. Hilf mir nur, die Abwägung zwischen L und c₀ zu durchdenken und meine Wahl zu begründen.']
+];
+function prompt(task){
+  const s=calc();
+  return `Du bist mein Tutor für Elektrochemie. Ich studiere Verfahrenstechnik im Bachelor und bearbeite eine Übung mit einer Lern-App zum Diffusionsgrenzstrom, die du nicht sehen kannst.
+
+MODELL DER APP: ebene Zelle, Elektroden im Abstand L (x = 0: negative Elektrode, gibt Li⁺ ab; x = L: positive Elektrode, nimmt Li⁺ auf). Nur Diffusion der Li⁺-Ionen (keine Migration, keine Konvektion), stationär, lineares Konzentrationsprofil, mittlere Konzentration bleibt c₀. D hängt nur von T ab (Arrhenius). Elektrodenfläche A = 1 m² pro Zelle, n = 1, 4 Zellen in Serie, 12 V Leerlaufspannung, fester ohmscher Innenwiderstand 1,5 mΩ. Den Diffusionskoeffizienten zeigt die App nicht an.
+
+WERTEBEREICHE DER APP: I 0–3000 A, T −30 bis +40 °C, L 10–50 µm (Standard 25 µm), c₀ 0,2–2 mol/L (Standard 1 mol/L). Diffusionskoeffizienten in flüssigen Elektrolyten liegen typischerweise bei 10⁻¹¹ bis 10⁻⁹ m²/s.
+
+SYMBOLE: I Strom in A, i = I/A Stromdichte in A/m², N molarer Fluss in mol/(m²·s), c Konzentration, c₀ Ausgangskonzentration, c(0) und c(L) Konzentrationen an den Elektroden, D Diffusionskoeffizient, F Faraday-Konstante, n Ladungszahl.
+
+MEINE AKTUELLEN WERTE AUS DER APP: I = ${fmt(s.I)} A, T = ${fmt(s.Tc)} °C, L = ${fmt(s.Lum)} µm, c₀ = ${fmt(s.c0,2)} mol/L, c(0) = ${fmt(s.cl,3)} mol/L, c(L) = ${fmt(s.cr,3)} mol/L, Batteriespannung = ${s.x<1?fmt(s.U,2):'0'} V, Auslastung = ${fmt(s.x*100)} %.
+
+REGELN FÜR DICH:
+1. Gib mir keine fertigen Formeln, Zahlenwerte oder Lösungen. Hilf mir mit Fragen und kleinen Hinweisen. Grundlagen (z. B. wie eine Lithium-Ionen-Zelle funktioniert) darfst du kurz erklären, nachdem ich es selbst versucht habe.
+2. Stelle immer nur EINE Frage und warte auf meine Antwort.
+3. Prüfe jede Rechnung wirklich nach: Rechne intern selbst (nutze ein Rechenwerkzeug, falls verfügbar) und vergleiche mit meinen App-Werten oben. Bestätige ein Ergebnis nur, wenn ich den vollständigen Rechenweg mit Zahlen und Einheiten zeige und er stimmt. Wenn etwas nicht passt, nenne den Schritt, in dem der Fehler liegt, aber nicht den richtigen Wert.
+4. Prüfe Einheiten und Plausibilität anhand der Wertebereiche oben.
+5. Lobe sparsam und sachlich.
+6. Gib Formeln, die ich eingebe, sauber formatiert wieder.
+7. Wenn ich "Bericht" schreibe, fasse meine Antworten, Formeln und Ergebnisse als lesbaren Bericht zusammen, ohne Inhalte zu ändern oder zu ergänzen. Markiere Stellen, die offen oder fehlerhaft geblieben sind.
+
+${task}
+
+Frag mich zuerst, wie weit ich schon bin.`;
+}
+tasks.forEach(([lab,t],k)=>{const b=document.createElement('button');b.type='button';b.className='ki';b.textContent='KI-Hilfe '+lab;b.addEventListener('click',async()=>{const p=prompt(t);try{await navigator.clipboard.writeText(p);$('kiMsg').textContent=`Tutor-Prompt für ${lab} kopiert. Jetzt in einen neuen KI-Chat einfügen.`;$('kiMsg').style.color='var(--ok)';$('kiText').hidden=true;}catch(e){$('kiText').value=p;$('kiText').hidden=false;$('kiText').select();$('kiMsg').textContent='Kopieren nicht möglich. Bitte den Text unten markieren und kopieren.';$('kiMsg').style.color='var(--warn)';}});$('kiRow').appendChild(b);});
+
+function setFromMap(e){
+  const el=$('map'),r=el.getBoundingClientRect(),inv=el._inv;if(!inv)return;
+  $('L').value=Math.round(Math.min(LMAX,Math.max(LMIN,inv.x(e.clientX-r.left))));
+  $('c0').value=Math.round(Math.min(2,Math.max(0.2,inv.y(e.clientY-r.top)))*20)/20;
+  for(const id of['L','c0'])$(id).dispatchEvent(new Event('input',{bubbles:true}));
+}
+let drag=false;
+$('map').addEventListener('pointerdown',e=>{drag=true;$('map').setPointerCapture(e.pointerId);setFromMap(e);});
+$('map').addEventListener('pointermove',e=>{if(drag)setFromMap(e);});
+$('map').addEventListener('pointerup',()=>{drag=false;});
+ids.forEach(i=>$(i).addEventListener('input',update));
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=defaults[i]);update();});
+const ro=new ResizeObserver(update);['plot','kenn','map'].forEach(i=>ro.observe($(i)));
+// Ionen in der Zellskizze
+$('cellIons').innerHTML=[[170,140],[215,185],[260,150],[300,210],[345,170],[420,140],[460,195],[505,160],[550,215],[590,175]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="13" fill="rgba(255,255,255,.7)" stroke="var(--li)" stroke-width="1.5"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--li)">Li⁺</text>`).join('');
+update();
+}
+</script>
+</body>
+</html>
