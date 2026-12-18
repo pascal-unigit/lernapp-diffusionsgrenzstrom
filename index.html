@@ -53,11 +53,14 @@ button.ki{border-color:var(--acc)}
 .chk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
 .res{font-size:14px;font-weight:500;min-height:22px;margin-top:4px}
 textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.sticker{float:right;transform:rotate(2.5deg);background:light-dark(#fff3bf,#3a3216);border:1.5px dashed var(--warn);color:var(--ink);border-radius:8px;padding:8px 12px;max-width:270px;font-size:14px;line-height:1.35;margin:6px 4px 10px 16px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+@media(max-width:640px){.sticker{float:none;display:block;max-width:none;transform:rotate(-1deg);margin:0 0 12px}}
 @media(prefers-reduced-motion:reduce){#fill{transition:none}}
 </style>
 </head>
 <body>
 <main>
+<div class="sticker" role="note"><b>Hinweis:</b> Stark vereinfachtes Batteriemodell. Es dient dazu, Diffusion greifbar zu machen.</div>
 <h1>Warum hat eine Batterie einen Maximalstrom?</h1>
 <p class="lead">Kaltstart einer 12-V-Starterbatterie mit Lithium-Ionen-Zellen: Wie viel Strom kann der Ionentransport im Elektrolyten liefern, bevor die Spannung zusammenbricht? Stationäres Diffusionsmodell, ebene Zelle. <span class="fix">A = 1 m² pro Zelle</span></p>
 
@@ -385,5 +388,6 @@ $('cellIons').innerHTML=[[170,140],[215,185],[260,150],[300,210],[345,170],[420,
 update();
 }
 </script>
+
 </body>
 </html>
